@@ -1,0 +1,11 @@
+node_modules
+coverage
+test-results
+playwright-report
+*.log
+.DS_Store
+Thumbs.db
+
+# generated large fixtures (tests/fixtures/make-fixtures.mjs, Q11)
+tests/fixtures/big-*.jpg
+tests/fixtures/huge-*.png

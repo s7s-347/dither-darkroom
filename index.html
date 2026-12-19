@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dither Darkroom</title>
+<meta name="description" content="Turn a photo into a dithered print: Floyd–Steinberg, Atkinson, Bayer, blue noise and palettes from the photo. Runs on this device; nothing is uploaded.">
+<meta name="theme-color" content="#0b0606">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='7' width='28' height='18' rx='5' fill='%23ff5a4a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M16 5h6M19 2v6"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="m15 18 6-6-6-6M9 6l-6 6 6 6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-method" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.9-4.5-8.3-10-8.3Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-width" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+</svg>
+
+<div class="app" id="app" data-state="empty">
+  <div class="safelight" aria-hidden="true"></div>
+
+  <header class="hdr">
+    <div class="lamp" aria-hidden="true"></div>
+    <div class="brand"><h1 class="word">Dither Darkroom</h1><p class="sub">photo → dithered print · nothing leaves this device</p></div>
+    <div class="grow"></div>
+    <fieldset class="bare desk-only" id="viewSet" disabled>
+      <legend class="sr">Show</legend>
+      <div class="seg">
+        <label><input type="radio" name="view" value="preview" checked><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>Preview</label>
+        <label><input type="radio" name="view" value="sheet"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>Contact sheet</label>
+      </div>
+    </fieldset>
+    <div class="acts">
+      <button class="btn desk-only" id="openBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg><span class="btxt">Open photo</span></button>
+      <button class="icon-btn phone-only" id="openIcon" type="button" aria-label="Open photo"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></button>
+      <button class="btn primary desk-only exp-btn" id="exportBtn" type="button" disabled aria-haspopup="dialog" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span>Export PNG</span></button>
+      <dialog class="exp" id="exportDlg" aria-labelledby="expTitle"><div class="exp-in">
+        <div class="dhead"><h2 id="expTitle">Export PNG</h2><button class="icon-btn ghost" id="expClose" type="button" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        <fieldset class="bare">
+          <legend class="flbl">Scale · hard pixel edges, no smoothing</legend>
+          <div class="seg fill" id="scaleSeg"></div>
+          <div class="scaleout" id="scaleOut" aria-hidden="true"></div>
+        </fieldset>
+        <p class="reason" id="scaleWhy" hidden>Over 16.7 MP is too big for this device.</p>
+        <p class="readout" id="expInfo"></p>
+        <div>
+          <label class="flbl" for="fname">File name</label>
+          <div class="field"><input id="fname" type="text" spellcheck="false" autocomplete="off"><span class="suf">.png</span></div>
+        </div>
+        <button class="btn primary wide" id="saveBtn" type="button"></button>
+        <button class="btn wide" id="copyBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Copy image</button>
+        <p class="note"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Nothing is uploaded.</p>
+      </div></dialog>
+      <button class="icon-btn" id="helpBtn" type="button" aria-label="Help" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel" aria-label="Print settings">
+    <div class="sheet-top phone-only">
+      <div class="sheet-bar">
+        <button class="icon-btn ghost undo-btn" id="undoPh" type="button" aria-label="Undo" disabled><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <span class="handle" aria-hidden="true"></span>
+        <button class="btn done-btn" id="sheetDone" type="button">Done</button>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Settings">
+        <button role="tab" type="button" id="tab-width" aria-controls="sec-width" data-tab="width">Width</button>
+        <button role="tab" type="button" id="tab-method" aria-controls="sec-method" data-tab="method">Method</button>
+        <button role="tab" type="button" id="tab-palette" aria-controls="sec-palette" data-tab="palette">Palette</button>
+        <button role="tab" type="button" id="tab-exposure" aria-controls="sec-exposure" data-tab="exposure">Exposure</button>
+      </div>
+    </div>
+
+    <section class="sec desk-only" id="sec-photo" aria-labelledby="h-photo">
+      <h2 class="lbl" id="h-photo"><i aria-hidden="true">01</i>Photo</h2>
+      <p class="hint" id="photoHint">Open a photo to start. Everything below waits for it.</p>
+      <div class="photo" id="photoCard" hidden>
+        <canvas id="thumb" width="128" height="96" aria-hidden="true"></canvas>
+        <div class="meta">
+          <div class="name" id="pName"><span class="a"></span><span class="b"></span></div>
+          <div class="dims" id="pDims"></div>
+          <div class="dims" id="pWork"></div>
+        </div>
+        <button class="icon-btn" id="changeBtn" type="button" aria-label="Change photo"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></button>
+      </div>
+    </section>
+
+    <section class="sec" id="sec-width" data-tab="width">
+      <fieldset class="bare">
+        <legend class="lbl"><i aria-hidden="true">02</i>Print width</legend>
+        <div class="seg fill" id="widthSeg"></div>
+      </fieldset>
+      <p class="readout" id="readout">Dots across the print; height follows the photo.</p>
+      <div class="exact"><label for="widthNum">Exact width</label><input type="number" id="widthNum" min="16" max="2048" step="1" inputmode="numeric" aria-describedby="widthReason"><span>dots</span></div>
+      <p class="reason" id="widthReason" hidden></p>
+    </section>
+
+    <section class="sec" id="sec-method" data-tab="method">
+      <fieldset class="bare">
+        <legend class="lbl"><i aria-hidden="true">03</i>Method</legend>
+        <div class="tiles methods" id="methodTiles"></div>
+      </fieldset>
+      <p class="mdesc phone-only" id="mdesc"></p>
+      <div class="sl" id="strengthRow"><label for="strength">Strength</label><input type="range" id="strength" data-key="strength" min="0" max="100" step="1"><span class="val" id="strength-out" aria-hidden="true"></span></div>
+    </section>
+
+    <section class="sec" id="sec-palette" data-tab="palette">
+      <fieldset class="bare" id="paletteSet">
+        <legend class="lbl"><i aria-hidden="true">04</i>Palette</legend>
+        <div class="tiles palettes" id="paletteTiles"></div>
+      </fieldset>
+      <div class="photo-pal" id="photoPalRow" hidden>
+        <fieldset class="bare">
+          <legend class="sr">Colours from the photo by</legend>
+          <div class="seg fill" id="algoSeg">
+            <label><input type="radio" name="algo" value="median">Median cut</label>
+            <label><input type="radio" name="algo" value="kmeans">k-means</label>
+          </div>
+        </fieldset>
+        <div class="subrow">
+          <span class="klbl" id="kLabel">Colours <span class="num dim phone-only">2–32</span><span class="sr desk-only">, 2 to 32</span></span>
+          <div class="stepper" role="group" aria-labelledby="kLabel">
+            <button type="button" id="kMinus" aria-label="Fewer colours"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <output class="v num" id="kOut" aria-live="polite"></output>
+            <button type="button" id="kPlus" aria-label="More colours"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+          <button class="btn sm" id="editPhotoPal" type="button" aria-label="Edit these colours as a custom palette">Edit</button>
+        </div>
+      </div>
+      <button class="btn sm phone-only" id="editCustom" type="button" hidden>Edit custom colours</button>
+      <div class="pal-editor" id="palEditor" hidden>
+        <button class="btn sm phone-only" id="edBack" type="button"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Palettes</button>
+        <p class="flbl" id="swLbl">Custom palette · <span class="num" id="swCount"></span> colours (2–32)</p>
+        <div class="swatches" id="swatches" role="group" aria-labelledby="swLbl"></div>
+        <div class="ed-acts">
+          <button class="btn sm" id="swAdd" type="button" aria-label="Add a colour"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+          <button class="btn sm" id="swRemove" type="button" aria-label="Remove last colour"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg>Remove last</button>
+        </div>
+        <label class="flbl" for="hexIn">Paste hex codes</label>
+        <textarea id="hexIn" rows="2" spellcheck="false" placeholder="#0e0d0c #f4f1ea" aria-describedby="hexMsg"></textarea>
+        <div class="ed-acts"><button class="btn sm" id="hexApply" type="button">Use these colours</button><span class="hexmsg" id="hexMsg" aria-live="polite"></span></div>
+      </div>
+    </section>
+
+    <section class="sec" id="sec-exposure" data-tab="exposure">
+      <div class="lbl"><h2 class="lbl-h" id="h-exp"><i aria-hidden="true">05</i>Exposure</h2><button class="reset" id="expReset" type="button" hidden>Reset</button></div>
+      <div class="sl"><label for="brightness">Brightness</label><input type="range" id="brightness" data-key="brightness" min="-100" max="100" step="1"><span class="val" id="brightness-out" aria-hidden="true"></span></div>
+      <div class="sl"><label for="contrast">Contrast</label><input type="range" id="contrast" data-key="contrast" min="-100" max="100" step="1"><span class="val" id="contrast-out" aria-hidden="true"></span></div>
+      <div class="sl"><label for="midtones">Midtones</label><input type="range" id="midtones" data-key="midtones" min="-100" max="100" step="1"><span class="val" id="midtones-out" aria-hidden="true"></span></div>
+      <details class="fine" id="fine">
+        <summary><i aria-hidden="true">06</i>Fine-tune <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <label class="opt"><span class="ol">Dither in linear light<span class="oh">mixes dots the way light mixes</span></span><input type="checkbox" class="switch" role="switch" id="optLinear" data-key="linear"></label>
+        <div class="opt" id="matchRow">
+          <span class="ol" id="matchLbl">Colour match<span class="oh" id="matchWhy">nearest colour as the eye sees it</span></span>
+          <fieldset class="bare" id="matchSet" aria-describedby="matchWhy">
+            <legend class="sr">Colour match</legend>
+            <div class="seg">
+              <label><input type="radio" name="match" value="rgb">RGB</label>
+              <label><input type="radio" name="match" value="perceptual">Perceptual</label>
+            </div>
+          </fieldset>
+        </div>
+        <label class="opt" id="serpRow"><span class="ol">Alternate row direction<span class="oh" id="serpWhy">reduces diagonal streaks</span></span><input type="checkbox" class="switch" role="switch" id="optSerp" data-key="serpentine" aria-describedby="serpWhy"></label>
+      </details>
+    </section>
+    <div class="fade" aria-hidden="true"></div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-bar desk-only" id="barEmpty"><span class="vlabel">No photo on the easel yet</span></div>
+    <div class="stage-bar desk-only" id="barPreview" hidden>
+      <div class="l">
+        <label class="cmp"><input type="checkbox" class="switch" role="switch" id="cmp">Compare</label>
+        <span class="gap"></span>
+        <button class="icon-btn undo-btn" id="undo" type="button" aria-label="Undo" disabled><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        <button class="icon-btn" id="redo" type="button" aria-label="Redo" disabled><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      </div>
+      <fieldset class="bare r"><legend class="vlabel">View</legend><div class="seg" id="zoomSeg"></div></fieldset>
+    </div>
+    <div class="stage-bar desk-only" id="barSheet" hidden>
+      <span class="vlabel strong">One photo, six methods. Same palette, width and exposure.</span>
+      <fieldset class="bare r">
+        <legend class="sr">Contact sheet frames</legend>
+        <div class="seg" id="sheetModeSeg">
+          <label><input type="radio" name="sheetMode" value="whole">Whole frame</label>
+          <label><input type="radio" name="sheetMode" value="detail" checked>Detail <span class="num" id="detailPct">200%</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="well-wrap" id="wellWrap">
+      <div class="well" id="well" role="region" aria-label="Easel">
+        <div class="drop" id="drop">
+          <div class="grp">
+            <div class="enlarger" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg></div>
+            <h2><span class="desk-only">Drop a photo on the easel</span><span class="phone-only">Choose a photo</span></h2>
+            <p>Any size: big photos are reduced on this device first.</p>
+            <div class="inline-err" id="dropErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><p></p><button class="icon-btn ghost" type="button" aria-label="Dismiss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+            <div class="drop-acts">
+              <button class="btn primary" id="dropOpen" type="button"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg><span class="desk-only">Open photo</span><span class="phone-only">Choose photo</span></button>
+              <button class="btn" id="dropPaste" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Paste <span class="num desk-only">(Ctrl+V)</span></button>
+            </div>
+          </div>
+          <div class="grp"><p class="lead">No photo? Develop a sample:</p><div class="strip" id="strip"></div></div>
+          <p class="privacy"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Nothing is uploaded.<span class="desk-only">Everything runs on this device.</span></p>
+        </div>
+        <div class="easel" id="easel" hidden>
+          <canvas class="px" id="cvOut" role="img"></canvas>
+          <canvas class="px" id="cvOrig" aria-hidden="true"></canvas>
+          <span class="blade tl"></span><span class="blade tr"></span><span class="blade bl"></span><span class="blade br"></span>
+          <div class="split" aria-hidden="true"></div>
+          <div class="knob" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-split"/></svg></div>
+          <span class="etag l" aria-hidden="true">ORIGINAL</span><span class="etag r" aria-hidden="true">DITHERED</span>
+          <input type="range" class="divider" id="divider" min="0" max="100" step="1" value="50" aria-label="Before/after divider">
+        </div>
+        <div class="csheet" id="csheet" role="radiogroup" aria-label="Methods" hidden></div>
+      </div>
+      <div class="progress" id="progress" role="progressbar" aria-label="Developing" hidden><b></b></div>
+      <p class="reduced" id="reduced" hidden>Reduced view. Zoom to 100% to judge the pattern.</p>
+      <button class="wbtn l phone-only" id="cmpPh" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-split"/></svg>Compare</button>
+      <button class="wbtn r phone-only" id="fitPh" type="button"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>Fit</span></button>
+      <div class="replace" id="replace" hidden><div>Drop to replace<br><span id="replaceName"></span></div></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="sr" id="live" role="status"></div>
+    <button class="btn primary ph-export phone-only exp-btn" id="exportPh" type="button" disabled aria-haspopup="dialog" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span>Export PNG</span></button>
+  </main>
+
+  <nav class="dock phone-only" id="dock" aria-label="Settings">
+    <button type="button" data-tab="width"><svg class="ic" aria-hidden="true"><use href="#i-width"/></svg>Width</button>
+    <button type="button" data-tab="method"><svg class="ic" aria-hidden="true"><use href="#i-method"/></svg>Method</button>
+    <button type="button" data-tab="palette"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg>Palette</button>
+    <button type="button" data-tab="exposure"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Exposure</button>
+  </nav>
+</div>
+
+
+<dialog class="help" id="helpDlg" aria-labelledby="helpTitle">
+  <div class="dhead"><h2 id="helpTitle">How it works</h2><button class="icon-btn ghost" type="button" aria-label="Close" data-close><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <p>Open a photo, pick a print width, a dithering method and a palette, then export a PNG. Everything runs on this device; nothing is uploaded.</p>
+  <h3>Keys</h3>
+  <dl class="keys">
+    <dt><kbd>Ctrl</kbd>+<kbd>O</kbd></dt><dd>Open a photo</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Paste a photo</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Undo a setting</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>+<kbd>Y</kbd></dt><dd>Redo</dd>
+    <dt>Arrows, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></dt><dd>Move the Compare divider by 1% or 10%, or to the ends</dd>
+    <dt>Arrows</dt><dd>Pan a print bigger than the easel, once the easel has focus</dd>
+    <dt>Arrows, <kbd>Enter</kbd></dt><dd>Contact sheet: choose a frame, open it in Preview</dd>
+    <dt>Double-click a slider</dt><dd>Reset it</dd>
+  </dl>
+  <h3>On a phone</h3>
+  <dl class="keys">
+    <dt>Pinch</dt><dd>Zoom</dd>
+    <dt>Double-tap</dt><dd>Switch between Fit and 100%</dd>
+    <dt>Tap</dt><dd>With Compare on, move the divider there</dd>
+    <dt>Drag</dt><dd>Pan; with Compare on, drag the divider's knob</dd>
+    <dt>Press and hold</dt><dd>Show the original (Compare off)</dd>
+  </dl>
+  <p class="dim">Dithering runs in linear light. Floyd–Steinberg and Atkinson spread each dot's error to its neighbours; Bayer and blue noise compare against a fixed pattern.</p>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="src/js/core.js"></script>
+<script src="src/js/worker.js"></script>
+<script src="src/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dither Darkroom: design board</title>
+<style>
+@font-face{font-family:'Big Shoulders Stencil Display';font-weight:700;src:url(../../src/fonts/big-shoulders-stencil-display-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Big Shoulders Stencil Display';font-weight:800;src:url(../../src/fonts/big-shoulders-stencil-display-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;src:url(../../src/fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;src:url(../../src/fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;src:url(../../src/fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(../../src/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(../../src/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+
+/* ---------- tokens: the room is lit by a red safelight; the print sits on a neutral grey easel ---------- */
+:root{
+  --bg:#0b0606; --panel:#130a09; --raised:#1d100e; --sel:#2e1815;
+  --well:#262626; --well-line:#363636;                         /* neutral: the print's colours stay true */
+  --line:rgba(255,110,92,.16); --tile:rgba(255,110,92,.26);    /* quiet borders for tiles at rest */
+  --line-2:#a8574c;                                            /* inputs and buttons: 3.8:1 on the panel, 3.3:1 for protanopes */
+  --paper:#f2e3dc; --dim:#b99d95;                              /* 15.6:1 and 7.7:1 on the panel */
+  --red:#ff5a4a; --ink:#0b0606;                                /* red on panel 6.3:1; ink on red 6.5:1 (4.8:1 protanopia) */
+  --amber:#ffb547;                                             /* focus ring and the timer */
+  --glow:rgba(255,90,74,.34);
+  --g:20px;                                                    /* one gutter everywhere */
+  --f-disp:'Big Shoulders Stencil Display',Impact,sans-serif;
+  --f-ui:'IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+body{background:#2b2727;color:var(--paper);font:400 16px/1.45 var(--f-ui);padding:40px;display:flex;flex-direction:column;gap:56px}
+.board-title{font:800 44px/1 var(--f-disp);letter-spacing:.02em;color:#fff}
+.board-note{color:#d3c2bc;max-width:980px}
+.board-note b{color:#fff}
+.row{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+.cap{font:600 14px var(--f-ui);letter-spacing:.06em;text-transform:uppercase;color:#d9c7c1;margin-bottom:10px;max-width:1280px}
+.cap b{color:#fff}
+.mono,.num{font-family:var(--f-mono);white-space:nowrap}
+
+/* ---------- frames ---------- */
+.frame{position:relative;overflow:hidden;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.desk{width:1280px;height:800px;display:grid;grid-template-rows:64px 1fr;grid-template-columns:336px 1fr}
+.phone{width:375px;height:812px;border-radius:44px;display:flex;flex-direction:column}
+.safelight{position:absolute;inset:0;pointer-events:none;background:radial-gradient(900px 420px at 18% -8%,rgba(255,70,52,.15),transparent 70%)}
+
+/* ---------- shared bits ---------- */
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lamp{width:34px;height:24px;border-radius:6px;flex:none;background:radial-gradient(ellipse at 50% 45%,#ff8a7c,var(--red) 50%,#8a1a12);box-shadow:inset 0 0 0 3px #3a1410,0 0 22px var(--glow)}
+.word{font:800 26px/1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase}
+.sub{font:400 13px var(--f-ui);color:var(--dim);margin-top:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line-2);background:transparent;color:var(--paper);font:500 16px var(--f-ui);white-space:nowrap}
+.btn.primary{background:var(--red);border-color:var(--red);color:var(--ink);font-weight:600;box-shadow:0 0 24px rgba(255,90,74,.25)}
+.btn.dis{background:transparent;border-color:var(--line);color:#8a716b;box-shadow:none}
+.btn.busy{background:#3a1d18;border-color:#3a1d18;color:var(--paper);box-shadow:none;position:relative;overflow:hidden}
+.btn.busy::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:62%;background:var(--amber)}
+.btn.busy.ind::after{left:30%;width:28%}
+.btn.done{background:transparent;border-color:var(--amber);color:var(--amber)}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:2px solid var(--line-2);display:grid;place-items:center;color:var(--paper);background:transparent;flex:none}
+.icon-btn.ghost{border-color:transparent}
+.icon-btn.dis{color:#6f5853;border-color:var(--line)}
+.seg{display:inline-flex;border:2px solid var(--line-2);border-radius:10px;overflow:hidden}
+.seg>span{min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;font:500 15px var(--f-ui);color:var(--dim)}
+.seg>span+span{border-left:1px solid var(--line)}
+.seg>span.on{background:var(--sel);color:var(--paper);font-weight:600;box-shadow:inset 0 -3px 0 var(--red)}
+.seg.fill{display:grid}
+.seg .num{font-family:var(--f-mono);font-weight:500}
+.focus{outline:3px solid var(--amber);outline-offset:2px;box-shadow:0 0 0 2px var(--ink),0 0 0 7px var(--ink)}
+.lbl{display:flex;align-items:baseline;gap:8px;font:600 13px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+.lbl i{font:500 13px var(--f-mono);font-style:normal;color:var(--red);letter-spacing:0}
+.lbl .reset{margin-left:auto;font:500 14px var(--f-ui);letter-spacing:0;text-transform:none;color:var(--paper);padding:6px 0;border-bottom:1px solid var(--line-2)}
+
+/* ---------- header ---------- */
+.hdr{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 var(--g);border-bottom:1px solid var(--line);background:linear-gradient(#170b0a,#100807);position:relative;z-index:2}
+.hdr .grow{flex:1}
+.hdr .acts{display:flex;gap:10px;align-items:center}
+
+/* ---------- control panel ---------- */
+.panel{background:var(--panel);border-right:1px solid var(--line);padding:18px var(--g) 28px;display:flex;flex-direction:column;gap:20px;overflow:hidden;position:relative}
+.panel.full{width:336px;height:auto;overflow:visible;border-right:0;border-radius:14px}
+.panel.off>:not(:first-child){opacity:.42}
+.sbthumb{position:absolute;right:4px;top:10px;width:6px;height:58%;border-radius:3px;background:var(--line-2)}
+.photo{display:flex;gap:12px;align-items:center}
+.photo canvas{width:64px;height:48px;border-radius:6px;border:1px solid var(--line-2)}
+.photo .meta{flex:1;min-width:0}
+.photo .name{font:500 15px var(--f-ui)}
+.photo .dims{font:400 13px var(--f-mono);color:var(--dim)}
+.readout{font:400 14px var(--f-ui);color:var(--dim);margin-top:8px}
+.readout b{font:500 14px var(--f-mono);color:var(--paper)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.t{position:relative;border:2px solid var(--tile);background:var(--raised);border-radius:10px;padding:7px 8px 8px;display:flex;flex-direction:column;gap:3px;min-height:52px}
+.t .n{font:500 14px/1.25 var(--f-ui);white-space:nowrap}
+.t .d{font:400 13px/1.25 var(--f-ui);color:var(--dim)}
+.t .sw{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-top:3px;box-shadow:0 0 0 1px rgba(242,227,220,.12)}
+.t .sw i{flex:1}
+.t.on{border-color:var(--red);background:rgba(255,90,74,.09)}
+.t.on::after{content:"";position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0606' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/13px no-repeat}
+.t.add{border-style:dashed;border-color:var(--line-2);background:transparent;flex-direction:row;align-items:center;gap:8px}
+.t.wide{grid-column:1/-1}
+.subrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.sl{display:grid;grid-template-columns:96px 1fr 50px;align-items:center;gap:10px;height:36px}
+.sl .sn{font:400 15px var(--f-ui)}
+.sl .val{font:500 14px var(--f-mono);text-align:right}
+.track{height:28px;position:relative}
+.track::before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--line-2)}
+.track b{position:absolute;left:0;top:12px;height:4px;border-radius:2px;background:var(--red)}
+.track em{position:absolute;top:4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--paper)}
+.switch{width:46px;height:26px;border-radius:999px;background:var(--sel);box-shadow:inset 0 0 0 2px var(--red);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--red)}
+.switch.off{background:transparent;box-shadow:inset 0 0 0 2px var(--line-2)}
+.switch.off::after{left:4px;right:auto;background:var(--dim)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.opt .ol{font:400 15px var(--f-ui)}
+.opt .oh{display:block;font:400 13px var(--f-ui);color:var(--dim)}
+details.fine summary{list-style:none;display:flex;align-items:center;gap:8px;font:600 13px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);min-height:44px}
+details.fine summary i{font:500 13px var(--f-mono);font-style:normal;color:var(--red);letter-spacing:0}
+details.fine summary .chev{margin-left:auto;color:var(--paper)}
+
+/* ---------- stage / easel ---------- */
+.stage{display:flex;flex-direction:column;min-width:0;position:relative}
+.stage-bar{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--g);gap:16px}
+.stage-bar .l,.stage-bar .r{display:flex;align-items:center;gap:12px}
+.cmp{display:flex;align-items:center;gap:10px;font:500 15px var(--f-ui)}
+.vlabel{font:500 14px var(--f-ui);color:var(--dim)}
+.well{flex:1;margin:0 var(--g);border-radius:14px;background:var(--well);border:1px solid var(--well-line);position:relative;display:grid;place-items:center;overflow:hidden}
+.easel{position:relative;line-height:0}
+.easel canvas{image-rendering:pixelated;display:block;outline:1px solid rgba(255,255,255,.12)}
+.blade{position:absolute;width:26px;height:26px;border:3px solid var(--paper);opacity:.8}
+.blade.tl{left:-12px;top:-12px;border-right:0;border-bottom:0}.blade.tr{right:-12px;top:-12px;border-left:0;border-bottom:0}
+.blade.bl{left:-12px;bottom:-12px;border-right:0;border-top:0}.blade.br{right:-12px;bottom:-12px;border-left:0;border-top:0}
+.small .blade{width:18px;height:18px;border-width:2px}
+.small .blade.tl{left:-8px;top:-8px}.small .blade.tr{right:-8px;top:-8px}.small .blade.bl{left:-8px;bottom:-8px}.small .blade.br{right:-8px;bottom:-8px}
+.split{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--paper)}
+.knob{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--ink);border:3px solid var(--red);display:grid;place-items:center;color:var(--paper);box-shadow:0 0 18px rgba(255,90,74,.4)}
+.etag{position:absolute;top:12px;font:500 12px var(--f-ui);letter-spacing:.1em;padding:3px 10px;border-radius:999px;background:rgba(11,6,6,.85);color:var(--paper);border:1px solid rgba(242,227,220,.25);line-height:1.4}
+.status{height:46px;display:flex;align-items:center;gap:8px;padding:0 var(--g);font:400 14px var(--f-ui);color:var(--dim);flex-wrap:wrap}
+.status .tm{color:var(--amber);display:inline-flex;gap:6px;align-items:center}
+.status b{font:500 14px var(--f-mono);color:var(--paper)}
+.progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:#3a3a3a}
+.progress b{position:absolute;left:0;top:0;bottom:0;background:var(--amber)}
+.progress.ind b{left:30%;width:28%}
+.dimmed canvas{opacity:.55}
+
+/* ---------- popover (desktop export) ---------- */
+.pop{position:absolute;top:72px;right:76px;width:380px;z-index:5;background:var(--raised);border:2px solid var(--line-2);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:16px;display:flex;flex-direction:column;gap:14px}
+.pop::before{content:"";position:absolute;top:-9px;right:60px;width:14px;height:14px;background:var(--raised);border-left:2px solid var(--line-2);border-top:2px solid var(--line-2);transform:rotate(45deg)}
+.pop h3,.bsheet h3{font:700 26px/1 var(--f-disp);letter-spacing:.04em;text-transform:uppercase}
+.flbl{font:500 14px var(--f-ui);color:var(--dim);margin-bottom:6px}
+.field{height:48px;border:2px solid var(--line-2);border-radius:10px;display:flex;align-items:center;padding:0 0 0 14px;font:500 15px var(--f-mono);background:rgba(0,0,0,.25);overflow:hidden}
+.field .grow{flex:1;white-space:nowrap;overflow:hidden}
+.field .suf{height:100%;display:grid;place-items:center;padding:0 12px;border-left:1px solid var(--line);color:var(--dim)}
+.note{font:400 13px var(--f-ui);color:var(--dim);display:flex;gap:6px;align-items:center}
+.scaleout{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font:400 12px var(--f-mono);color:var(--dim);margin-top:6px}
+
+/* ---------- empty state ---------- */
+.drop{width:min(780px,94%);min-height:min(560px,94%);padding:28px 32px;border:2px dashed var(--line-2);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;text-align:center;background:radial-gradient(420px 260px at 50% 30%,rgba(255,90,74,.06),transparent)}
+.drop .grp{display:flex;flex-direction:column;align-items:center;gap:12px}
+.drop h2{font:800 46px/1 var(--f-disp);letter-spacing:.03em;text-transform:uppercase}
+.drop p{color:var(--dim)}
+.enlarger{width:72px;height:72px;border-radius:20px;display:grid;place-items:center;color:var(--red);border:2px solid var(--line-2);box-shadow:0 0 30px rgba(255,90,74,.16)}
+.inline-err{display:flex;gap:10px;align-items:flex-start;text-align:left;max-width:600px;background:rgba(255,90,74,.12);border-left:4px solid var(--red);border-radius:8px;padding:10px 8px 10px 14px}
+.inline-err .ic{color:var(--red);margin-top:2px}
+.inline-err p{flex:1;color:var(--paper);font:400 15px/1.4 var(--f-ui)}
+.strip{display:flex;gap:10px;background:#050303;padding:16px 14px;border-radius:6px;position:relative}
+.strip::before,.strip::after{content:"";position:absolute;left:8px;right:8px;height:6px;background:repeating-linear-gradient(90deg,#3b2a27 0 8px,transparent 8px 18px)}
+.strip::before{top:4px}.strip::after{bottom:4px}
+.fr{display:flex;flex-direction:column;gap:6px;align-items:center}
+.fr canvas{width:112px;height:84px;border-radius:2px}
+.fr span{font:500 13px var(--f-ui);color:var(--paper)}
+.privacy{display:flex;gap:8px;align-items:center;font:400 14px var(--f-ui);color:var(--dim)}
+
+/* ---------- contact sheet ---------- */
+.sheet{display:grid;grid-template-columns:repeat(3,256px);gap:20px 22px;padding:22px 24px 30px;background:#050303;border-radius:6px;position:relative}
+.cell{display:flex;flex-direction:column;gap:7px;position:relative}
+.cell .edge{font:500 12px var(--f-mono);letter-spacing:.12em;color:#d08a62;display:flex;justify-content:space-between}
+.cell canvas{width:256px;height:192px;image-rendering:pixelated;display:block}
+.cell .cn{display:flex;justify-content:space-between;align-items:baseline;font:500 15px var(--f-ui)}
+.cell .cn span{font:400 13px var(--f-mono);color:var(--dim)}
+.cell .cn em{font-style:normal;color:var(--red);font-weight:600}
+.grease{position:absolute;inset:-14px -18px -10px -18px;pointer-events:none;overflow:visible}
+
+/* ---------- toasts and component states ---------- */
+.toast{display:flex;gap:12px;align-items:flex-start;width:100%;max-width:400px;padding:12px 8px 12px 16px;border-radius:12px;background:#1f0d0b;border:2px solid var(--line-2);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.toast.err{border-color:var(--red);background:#260d0a}
+.toast .ic{margin-top:2px}
+.toast.ok .ic{color:var(--amber)}
+.toast.err .ic{color:var(--red)}
+.toast p{flex:1;font:400 15px/1.4 var(--f-ui)}
+.toast p b{font-weight:600}
+.toast .x .ic{color:var(--dim)}
+.toast .x{width:44px;height:44px;margin:-10px 0;display:grid;place-items:center;color:var(--dim);border-radius:8px}
+.states{background:var(--bg);border-radius:14px;padding:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;align-items:start;width:1280px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.states h4{font:600 13px var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.states .stack{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.states .rowx{display:flex;gap:12px;align-items:center}
+.replace{width:300px;height:150px;border-radius:12px;background:var(--well);position:relative;overflow:hidden;display:grid;place-items:center}
+.replace canvas{width:300px;height:150px;position:absolute;inset:0;filter:brightness(.35)}
+.replace div{position:relative;border:3px dashed var(--amber);border-radius:10px;inset:0;width:270px;height:120px;display:grid;place-items:center;font:600 16px var(--f-ui);color:var(--paper);text-align:center}
+
+/* ---------- phone ---------- */
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font:600 15px var(--f-ui);flex:none}
+.batt{width:26px;height:12px;border:2px solid var(--paper);border-radius:4px;position:relative;opacity:.9}
+.batt::after{content:"";position:absolute;inset:1px 5px 1px 1px;background:var(--paper);border-radius:1px}
+.ph-hdr{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;flex:none}
+.ph-hdr .word{font-size:22px}
+.ph-hdr .grow{flex:1}
+.ph-main{flex:1;display:flex;flex-direction:column;padding:0 16px;gap:10px;min-height:0;position:relative}
+.ph-well{border-radius:14px;background:var(--well);border:1px solid var(--well-line);display:grid;place-items:center;position:relative;overflow:hidden;flex:none;height:264px}
+.ph-well.grow{flex:1;height:auto;padding-bottom:64px}
+.wbtn{position:absolute;bottom:12px;height:44px;min-width:44px;padding:0 12px;border-radius:10px;background:rgba(11,6,6,.85);border:2px solid var(--line-2);display:inline-flex;align-items:center;gap:6px;color:var(--paper);font:500 14px var(--f-ui)}
+.wbtn.on{background:var(--sel);box-shadow:inset 0 -3px 0 var(--red);font-weight:600}
+.ph-status{font:400 14px var(--f-ui);color:var(--dim);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ph-status .tm{color:var(--amber);display:inline-flex;gap:6px;align-items:center}
+.ph-status b{font:500 14px var(--f-mono);color:var(--paper)}
+.ph-export{height:52px;width:100%;font-size:17px}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#100807;padding:6px 8px 26px;flex:none;position:relative}
+.dock span{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 13px var(--f-ui);color:var(--paper);border-radius:10px}
+.dock span .ic{color:var(--dim)}
+.dock.off span{opacity:.4}
+.home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(242,227,220,.55);z-index:9}
+.bsheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:22px 22px 0 0;border-top:1px solid var(--line-2);box-shadow:0 -14px 40px rgba(0,0,0,.6);padding:6px 16px 34px;z-index:4;display:flex;flex-direction:column;gap:12px}
+.bh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px}
+.bh .handle{width:44px;height:5px;border-radius:3px;background:#6a4540}
+.bh .rt{justify-self:end}
+.tabs4{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--line-2);border-radius:10px;overflow:hidden}
+.tabs4 span{height:44px;display:grid;place-items:center;font:500 14px var(--f-ui);color:var(--dim)}
+.tabs4 span+span{border-left:1px solid var(--line)}
+.tabs4 span.on{background:var(--sel);color:var(--paper);font-weight:600;box-shadow:inset 0 -3px 0 var(--red)}
+.stepper{display:flex;align-items:center;border:2px solid var(--line-2);border-radius:10px;overflow:hidden}
+.stepper span{width:44px;height:44px;display:grid;place-items:center}
+.stepper span.v{width:52px;border-left:1px solid var(--line);border-right:1px solid var(--line);font:500 16px var(--f-mono)}
+.scrim{position:absolute;inset:0;background:rgba(5,2,2,.62);z-index:3}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mc{position:relative;border:2px solid var(--tile);background:var(--bg);border-radius:10px;padding:4px 2px 6px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.mc canvas{width:100px;height:74px;image-rendering:pixelated;border-radius:4px}
+.mc span{font:500 13px/1.2 var(--f-ui);text-align:center}
+.mc.on{border-color:var(--red);background:rgba(255,90,74,.09)}
+.mc.on::after{content:"";position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0606' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/13px no-repeat}
+.mdesc{font:400 14px var(--f-ui);color:var(--dim)}
+.mdesc b{color:var(--paper);font-weight:500}
+.ph-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center;padding:0 20px}
+.ph-empty h2{font:800 36px/1 var(--f-disp);letter-spacing:.03em;text-transform:uppercase}
+.ph-empty p{color:var(--dim);font-size:15px}
+.ph-empty .strip .fr canvas{width:68px;height:51px}
+.ph-empty .strip .fr span{font-size:12px}
+.ph-empty .strip{gap:8px;padding:14px 10px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M16 5h6M19 2v6"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-split" viewBox="0 0 24 24"><path d="m15 18 6-6-6-6M9 6l-6 6 6 6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-method" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.9-4.5-8.3-10-8.3Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-width" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+</svg>
+
+<h1 class="board-title">Dither Darkroom: screens for approval (revision 2)</h1>
+<p class="board-note">The room is lit by a red safelight; the print sits on a <b>neutral grey easel</b> so its colours are true. Solid red fills only the main action button (Export, Save, Choose photo); switches show "on" with a red ring and knob; selections use a red border with a check badge (tiles) or a red underline (segmented controls); keyboard focus is an amber ring with a dark halo so it shows on any photo. Every preview is drawn at a <b>whole-number scale</b>, and every dithered image here comes from the real algorithms in this page: linear-light dithering, OKLab colour matching, Floyd–Steinberg, Atkinson, Bayer, a void-and-cluster blue-noise texture and k-means. One size model everywhere: the photo becomes a <b>320 × 240 print</b> (Print width), the view zooms in % (snapped to whole device pixels), and only export uses ×.</p>
+
+<div>
+  <div class="cap"><b>D1</b> · Desktop 1280×800 · Preview: Floyd–Steinberg, 1-bit, print 320 × 240 shown at 200%, before/after split. The panel scrolls (full length on the right).</div>
+  <div class="row"><div id="d1"></div><div><div class="cap"><b>P</b> · The panel, full length</div><div id="pfull"></div></div></div>
+</div>
+<div>
+  <div class="cap"><b>D2</b> · Desktop · empty state, with the error for an unreadable file shown inline</div>
+  <div id="d2"></div>
+</div>
+<div>
+  <div class="cap"><b>D3</b> · Desktop · contact sheet: one photo, six methods, each shown as a detail at 200%; the chosen frame is circled in grease pencil</div>
+  <div id="d3"></div>
+</div>
+<div>
+  <div class="cap"><b>D4</b> · Desktop · Export popover</div>
+  <div id="d4"></div>
+</div>
+<div>
+  <div class="cap"><b>S</b> · States: export button, toasts, tiles, focus, developing, drop to replace</div>
+  <div id="states"></div>
+</div>
+<div class="row">
+  <div><div class="cap"><b>M1</b> · Phone · opening a 48 MP photo (the previous print stays, dimmed)</div><div id="m1"></div></div>
+  <div><div class="cap"><b>M2</b> · Phone · Method sheet</div><div id="m2"></div></div>
+  <div><div class="cap"><b>M3</b> · Phone · Palette sheet</div><div id="m3"></div></div>
+</div>
+<div class="row">
+  <div><div class="cap"><b>M4</b> · Phone · Export sheet</div><div id="m4"></div></div>
+  <div><div class="cap"><b>M5</b> · Phone · empty state</div><div id="m5"></div></div>
+</div>
+
+<script>
+/* ===================== colour science ===================== */
+const s2l = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const l2s = (v) => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)); };
+function oklab(r, g, b) { // linear RGB 0..1 → OKLab
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function oklabToLinear(L, a, b) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const toHex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+/* ===================== the sample photo ===================== */
+const W = 320, H = 240; // Print width 320: the photo becomes a 320 × 240 print
+function makePhoto(w = W, h = H, seed = 7) {
+  let s = seed; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const px = new Float32Array(w * h * 3), horizon = h * 0.58;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r, g, b; const t = y / horizon;
+    if (y < horizon) {
+      r = 40 + 215 * t ** 1.6; g = 30 + 120 * t ** 2.2; b = 90 + 40 * (1 - t);
+      const d = Math.hypot(x - w * 0.27, y - horizon * 0.8);
+      if (d < 20) { r = 255; g = 226; b = 160; } else { const gl = Math.max(0, 1 - d / 105); r += 60 * gl; g += 50 * gl; b += 20 * gl; }
+    } else {
+      const u = (y - horizon) / (h - horizon);
+      r = 30 + 90 * (1 - u); g = 34 + 50 * (1 - u); b = 70 + 50 * (1 - u);
+      const band = Math.sin(y * 1.15) * 0.5 + 0.5, near = Math.max(0, 1 - Math.abs(x - w * 0.27) / (33 + 60 * u));
+      r += 170 * near * band; g += 110 * near * band; b += 40 * near * band;
+    }
+    const hill = horizon - 15 - 13 * Math.sin(x / 28) - 9 * Math.sin(x / 11 + 1);
+    if (y > hill && y < horizon && x > w * 0.42) { r = r * 0.35 + 18; g = g * 0.35 + 14; b = b * 0.35 + 30; }
+    const lx = w * 0.7, rockTop = horizon - 10 + 0.011 * (x - lx) ** 2;
+    if (y > rockTop && y < horizon + 24 && Math.abs(x - lx) < 46) { const sh = 0.7 + 0.3 * Math.sin(x * 0.5 + y); r = 30 * sh; g = 24 * sh; b = 30 * sh; }
+    const towerTop = horizon - 96, half = 8 + (y - towerTop) * 0.05;
+    if (y > towerTop && y < rockTop + 2 && Math.abs(x - lx) < half) {
+      const stripe = Math.floor((y - towerTop) / 16) % 2, lit = x > lx ? 0.7 : 1;
+      if (stripe) { r = 225 * lit; g = 225 * lit; b = 215 * lit; } else { r = 190 * lit; g = 40 * lit; b = 36 * lit; }
+    }
+    if (y > towerTop - 14 && y <= towerTop && Math.abs(x - lx) < 9) { r = 255; g = 236; b = 170; }
+    if (y > towerTop - 20 && y <= towerTop - 14 && Math.abs(x - lx) < 11) { r = 40; g = 30; b = 34; }
+    const beam = (y - (towerTop - 7)) / Math.max(1, lx - x);
+    if (x < lx - 9 && beam > -0.13 && beam < 0.02 && y < horizon) { const f = 0.35 * (1 - (lx - x) / w); r += 120 * f; g += 100 * f; b += 60 * f; }
+    const n = (rnd() - 0.5) * 18, i = (y * w + x) * 3;
+    px[i] = Math.min(255, Math.max(0, r + n)); px[i + 1] = Math.min(255, Math.max(0, g + n)); px[i + 2] = Math.min(255, Math.max(0, b + n));
+  }
+  return { w, h, px };
+}
+
+/* ===================== the algorithms (what the app will run, in miniature) ===================== */
+const PAL = {
+  '1-bit': ['#0e0d0c', '#f4f1ea'],
+  'Silver 4': ['#141414', '#5e5d5b', '#a9a7a2', '#f4f1ea'],
+  'Sepia 4': ['#2b1d14', '#6b4a2e', '#b98c5e', '#f1dcb8'],
+  'Pocket green': ['#0f380f', '#306230', '#8bac0f', '#9bbc0f'],
+  'Retro 16': ['#1a1c2c', '#5d275d', '#b13e53', '#ef7d57', '#ffcd75', '#a7f070', '#38b764', '#257179', '#29366f', '#3b5dc9', '#41a6f6', '#73eff7', '#f4f4f4', '#94b0c2', '#566c86', '#333c57'],
+};
+const KERNELS = {
+  'Floyd–Steinberg': [[[1, 0, 7], [-1, 1, 3], [0, 1, 5], [1, 1, 1]], 16],
+  'Atkinson': [[[1, 0, 1], [2, 0, 1], [-1, 1, 1], [0, 1, 1], [1, 1, 1], [0, 2, 1]], 8], // diffuses 6/8: a little error is dropped, hence the contrast
+};
+function bayer(n) { let m = [[0]]; while (m.length < n) { const s = m.length, o = []; for (let y = 0; y < 2 * s; y++) { o.push([]); for (let x = 0; x < 2 * s; x++) o[y].push(m[y % s][x % s] * 4 + [0, 2, 3, 1][(y < s ? 0 : 2) + (x < s ? 0 : 1)]); } m = o; } return m.map((r) => r.map((v) => (v + 0.5) / (n * n) - 0.5)); }
+const B4 = bayer(4), B8 = bayer(8);
+// Blue noise: void-and-cluster style ranking. Each new point goes into the largest void (lowest Gaussian energy, toroidal).
+function blueNoise(n = 64, sigma = 1.9) {
+  let sd = 5; const jit = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * 1e-3;
+  const N = n * n, energy = Float64Array.from({ length: N }, jit), rank = new Float32Array(N).fill(-1), ex = new Float64Array(n);
+  for (let d = 0; d < n; d++) { const dd = Math.min(d, n - d); ex[d] = Math.exp(-(dd * dd) / (2 * sigma * sigma)); }
+  for (let k = 0; k < N; k++) {
+    let best = -1, be = Infinity;
+    for (let i = 0; i < N; i++) if (rank[i] < 0 && energy[i] < be) { be = energy[i]; best = i; }
+    rank[best] = k;
+    const bx = best % n, by = (best / n) | 0;
+    for (let y = 0; y < n; y++) { const ey = ex[(y - by + n) % n]; for (let x = 0; x < n; x++) energy[y * n + x] += ey * ex[(x - bx + n) % n]; }
+  }
+  return Array.from(rank, (r) => (r + 0.5) / N - 0.5);
+}
+const BN = blueNoise();
+
+function dither(img, palette, method, { serpentine = true, linear = true, strength = 1, crop } = {}) {
+  const pal = palette.map((c) => (typeof c === 'string' ? hex(c) : c));
+  const palLin = pal.map((c) => c.map(s2l)), palLab = palLin.map((c) => oklab(...c));
+  const palWork = linear ? palLin : pal.map((c) => c.map((v) => v / 255));
+  const { w, h } = img, src = new Float32Array(w * h * 3), out = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h * 3; i++) src[i] = linear ? s2l(img.px[i]) : img.px[i] / 255;
+  const spread = strength / Math.max(1, pal.length - 1), kern = KERNELS[method];
+  for (let y = 0; y < h; y++) {
+    const rev = serpentine && y % 2 === 1;
+    for (let k = 0; k < w; k++) {
+      const x = rev ? w - 1 - k : k, i = (y * w + x) * 3;
+      let r = src[i], g = src[i + 1], b = src[i + 2];
+      if (method === 'Bayer 4×4' || method === 'Bayer 8×8' || method === 'Blue noise') {
+        const t = method === 'Bayer 4×4' ? B4[y % 4][x % 4] : method === 'Bayer 8×8' ? B8[y % 8][x % 8] : BN[(y % 64) * 64 + (x % 64)];
+        r += t * spread; g += t * spread; b += t * spread;
+      }
+      const lin = linear ? [r, g, b] : [r, g, b].map((v) => s2l(Math.min(255, Math.max(0, v * 255))));
+      const lab = oklab(...lin.map((v) => Math.min(1, Math.max(0, v))));
+      const ordered = method === 'Bayer 4×4' || method === 'Bayer 8×8' || method === 'Blue noise';
+      let c = 0, bd = Infinity;
+      for (let j = 0; j < pal.length; j++) {
+        const d = ordered ? (r - palWork[j][0]) ** 2 + (g - palWork[j][1]) ** 2 + (b - palWork[j][2]) ** 2 : (lab[0] - palLab[j][0]) ** 2 + (lab[1] - palLab[j][1]) ** 2 + (lab[2] - palLab[j][2]) ** 2;
+        if (d < bd) { bd = d; c = j; }
+      }
+      const o = (y * w + x) * 4; out[o] = pal[c][0]; out[o + 1] = pal[c][1]; out[o + 2] = pal[c][2]; out[o + 3] = 255;
+      if (kern) {
+        const e = [r - palWork[c][0], g - palWork[c][1], b - palWork[c][2]].map((v) => v * strength), [taps, div] = kern;
+        for (const [dx0, dy, wt] of taps) {
+          const xx = x + (rev ? -dx0 : dx0), yy = y + dy;
+          if (xx < 0 || xx >= w || yy >= h) continue;
+          const j = (yy * w + xx) * 3; src[j] += e[0] * wt / div; src[j + 1] += e[1] * wt / div; src[j + 2] += e[2] * wt / div;
+        }
+      }
+    }
+  }
+  const full = new ImageData(out, w, h);
+  return crop ? cropOf(full, crop) : full;
+}
+function cropOf(data, { x, y, w, h }) { const o = new ImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let c = 0; c < 4; c++) o.data[(j * w + i) * 4 + c] = data.data[((y + j) * data.width + x + i) * 4 + c]; return o; }
+function original(img) { const o = new Uint8ClampedArray(img.w * img.h * 4); for (let i = 0; i < img.w * img.h; i++) { o[i * 4] = img.px[i * 3]; o[i * 4 + 1] = img.px[i * 3 + 1]; o[i * 4 + 2] = img.px[i * 3 + 2]; o[i * 4 + 3] = 255; } return new ImageData(o, img.w, img.h); }
+// k-means++ in OKLab on a fixed sample, then back to sRGB; sorted dark to light
+function kmeans(img, k, iters = 12) {
+  const pts = []; for (let i = 0; i < img.w * img.h; i += 5) pts.push(oklab(s2l(img.px[i * 3]), s2l(img.px[i * 3 + 1]), s2l(img.px[i * 3 + 2])));
+  let s = 3; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+  const c = [pts[Math.floor(rnd() * pts.length)]];
+  while (c.length < k) { const d = pts.map((p) => Math.min(...c.map((q) => d2(p, q)))); let t = rnd() * d.reduce((a, b) => a + b, 0), i = 0; while ((t -= d[i]) > 0) i++; c.push(pts[i]); }
+  for (let it = 0; it < iters; it++) { const sum = c.map(() => [0, 0, 0, 0]); for (const p of pts) { let j = 0, bd = Infinity; c.forEach((q, n) => { const d = d2(p, q); if (d < bd) { bd = d; j = n; } }); sum[j][0] += p[0]; sum[j][1] += p[1]; sum[j][2] += p[2]; sum[j][3]++; } sum.forEach((v, j) => { if (v[3]) c[j] = [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; }); }
+  return c.sort((a, b) => a[0] - b[0]).map((lab) => oklabToLinear(...lab).map(l2s));
+}
+
+/* ===================== templates ===================== */
+const ic = (id, extra = '') => `<svg class="ic" ${extra} aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const n = (v) => `<span class="num">${v}</span>`;
+const METHODS = [['Threshold', 'flat, no grain'], ['Bayer 4×4', 'cross-hatch, visible steps'], ['Bayer 8×8', 'cross-hatch, smoother tones'], ['Blue noise', 'even grain'], ['Floyd–Steinberg', 'fine detail, natural'], ['Atkinson', 'crisp, high contrast']];
+const MS = { 'Threshold': 3, 'Bayer 4×4': 5, 'Bayer 8×8': 5, 'Blue noise': 6, 'Floyd–Steinberg': 41, 'Atkinson': 36 };
+const sw = (name) => PAL[name].map((c) => `<i style="background:${c}"></i>`).join('');
+const PALS = ['1-bit', 'Silver 4', 'Sepia 4', 'Pocket green', 'Retro 16'];
+
+function header({ view = 'preview', exportOff = false } = {}) {
+  return `<header class="hdr">
+    <div class="lamp" aria-hidden="true"></div>
+    <div><div class="word">Dither Darkroom</div><div class="sub">photo → dithered print · nothing leaves this device</div></div>
+    <div class="grow"></div>
+    <div class="seg" role="tablist"><span class="${view === 'preview' ? 'on' : ''}">${ic('print')}Preview</span><span class="${view === 'sheet' ? 'on' : ''}">${ic('grid')}Contact sheet</span></div>
+    <div class="acts">
+      <button class="btn">${ic('open')}Open photo</button>
+      <button class="btn primary ${exportOff ? 'dis' : ''}">${ic('down')}Export PNG</button>
+      <button class="icon-btn" aria-label="Help">${ic('help')}</button>
+    </div>
+  </header>`;
+}
+function panel({ off = false, full = false } = {}) {
+  return `<aside class="panel ${off ? 'off' : ''} ${full ? 'full' : ''}">
+    <section>
+      <div class="lbl"><i>01</i>Photo</div>
+      ${off ? `<p style="font:400 15px var(--f-ui);color:var(--paper)">Open a photo to start. Everything below waits for it.</p>` :
+      `<div class="photo"><canvas data-thumb width="${W}" height="${H}"></canvas><div class="meta"><div class="name">harbour-dusk.jpg</div><div class="dims">4032 × 3024 px</div><div class="dims">worked at 2048×1536</div></div><button class="icon-btn" aria-label="Change photo">${ic('open')}</button></div>`}
+    </section>
+    <section>
+      <div class="lbl"><i>02</i>Print width</div>
+      <div class="seg fill" style="grid-template-columns:repeat(5,1fr)">${[128, 256, 320, 480, 640].map((v) => `<span class="num ${v === 320 ? 'on' : ''}">${v}</span>`).join('')}</div>
+      <div class="readout">${off ? 'Dots across the print; height follows the photo.' : `${n('4032 × 3024')} photo → <b>320 × 240</b> print`}</div>
+    </section>
+    <section>
+      <div class="lbl"><i>03</i>Method</div>
+      <div class="tiles">${METHODS.map(([m, d]) => `<div class="t ${m === 'Floyd–Steinberg' ? 'on' : ''}"><span class="n">${m}</span><span class="d">${d}</span></div>`).join('')}</div>
+      <div class="sl" style="margin-top:10px"><span class="sn">Strength</span><div class="track"><b style="width:100%"></b><em style="left:100%"></em></div><span class="val">100%</span></div>
+    </section>
+    <section>
+      <div class="lbl"><i>04</i>Palette</div>
+      <div class="tiles">${PALS.map((p) => `<div class="t ${p === '1-bit' ? 'on' : ''}"><span class="n">${p}</span><span class="sw">${sw(p)}</span></div>`).join('')}
+        <div class="t add">${ic('plus')}<span class="n">Custom</span></div>
+        <div class="t wide"><span class="n">From this photo</span><span class="sw" data-kpal></span></div></div>
+    </section>
+    <section>
+      <div class="lbl"><i>05</i>Exposure<span class="reset">Reset</span></div>
+      <div class="sl"><span class="sn">Brightness</span><div class="track"><b style="width:50%"></b><em style="left:50%"></em></div><span class="val">0</span></div>
+      <div class="sl"><span class="sn">Contrast</span><div class="track"><b style="width:56%"></b><em style="left:56%"></em></div><span class="val">+12</span></div>
+      <div class="sl"><span class="sn">Midtones</span><div class="track"><b style="width:50%"></b><em style="left:50%"></em></div><span class="val">0</span></div>
+    </section>
+    <details class="fine" ${full ? 'open' : ''}>
+      <summary><i>06</i>Fine-tune <span class="chev">${ic('chev')}</span></summary>
+      <div class="opt"><span class="ol">Dither in linear light<span class="oh">mixes dots the way light mixes</span></span><span class="switch"></span></div>
+      <div class="opt"><span class="ol">Colour match</span><div class="seg"><span>RGB</span><span class="on">Perceptual</span></div></div>
+      <div class="opt"><span class="ol">Alternate row direction<span class="oh">reduces diagonal streaks</span></span><span class="switch"></span></div>
+    </details>
+    ${full ? '' : '<div class="sbthumb" aria-hidden="true"></div>'}
+  </aside>`;
+}
+const stageBar = () => `<div class="stage-bar">
+    <div class="l"><div class="cmp"><span class="switch"></span>Compare</div><span style="width:8px"></span><button class="icon-btn" aria-label="Undo">${ic('undo')}</button><button class="icon-btn dis" aria-label="Redo">${ic('redo')}</button></div>
+    <div class="r"><span class="vlabel">View</span><div class="seg"><span class="on"><span>Fit (<span class="num">200%</span>)</span></span><span class="num">100%</span><span class="num">200%</span><span class="num">400%</span></div></div>
+  </div>`;
+const easelD = `<div class="well"><div class="easel" style="width:640px;height:480px">
+      <canvas data-split="0.5" width="${W}" height="${H}" style="width:640px;height:480px"></canvas>
+      <span class="blade tl"></span><span class="blade tr"></span><span class="blade bl"></span><span class="blade br"></span>
+      <div class="split" style="left:50%"></div><div class="knob" style="left:50%">${ic('split')}</div>
+      <span class="etag" style="left:12px">ORIGINAL</span><span class="etag" style="right:12px">DITHERED</span>
+    </div></div>`;
+const statusD = `<div class="status"><span class="tm">${ic('timer')}developed in ${n('41 ms')}</span>· <b>320 × 240</b> print, shown at ${n('200%')} · ${n('2')} colours · Floyd–Steinberg, linear light</div>`;
+
+function deskFrame(id, inner) { document.getElementById(id).innerHTML = `<div class="frame desk"><div class="safelight"></div>${inner}</div>`; }
+function phoneFrame(id, inner) { document.getElementById(id).innerHTML = `<div class="frame phone"><div class="safelight"></div><div class="sbar"><span>9:41</span><span class="batt" aria-hidden="true"></span></div>${inner}<div class="home"></div></div>`; }
+const phHdr = `<div class="ph-hdr"><div class="lamp" style="width:30px;height:21px" aria-hidden="true"></div><div class="word">Dither Darkroom</div><div class="grow"></div><button class="icon-btn" aria-label="Open photo">${ic('open')}</button><button class="icon-btn" aria-label="Help">${ic('help')}</button></div>`;
+const dock = (off = false) => `<nav class="dock ${off ? 'off' : ''}" ${off ? 'inert' : ''}><span>${ic('width')}Width</span><span>${ic('method')}Method</span><span>${ic('palette')}Palette</span><span>${ic('sun')}Exposure</span></nav>`;
+const phEasel = (attr, extra = '') => `<div class="easel small" style="width:320px;height:240px"><canvas ${attr} width="${W}" height="${H}" style="width:320px;height:240px"></canvas><span class="blade tl"></span><span class="blade tr"></span><span class="blade bl"></span><span class="blade br"></span>${extra}</div>`;
+const sheetHead = () => `<div class="bh"><button class="icon-btn ghost" aria-label="Undo">${ic('undo')}</button><span class="handle"></span><button class="btn rt" style="height:44px">Done</button></div>`;
+
+// D1
+deskFrame('d1', `${header()}${panel()}<main class="stage">${stageBar()}${easelD}${statusD}</main>`);
+document.getElementById('pfull').innerHTML = panel({ full: true });
+
+// D2
+deskFrame('d2', `${header({ exportOff: true })}${panel({ off: true })}
+  <main class="stage">
+    <div class="stage-bar"><div class="l"><span class="vlabel">No photo on the easel yet</span></div></div>
+    <div class="well"><div class="drop">
+      <div class="grp"><div class="enlarger">${ic('bulb', 'style="width:38px;height:38px"')}</div>
+        <h2>Drop a photo on the easel</h2>
+        <p>Any size: big photos are reduced on this device first.</p>
+        <div class="inline-err" role="alert">${ic('alert')}<p><b>Couldn't read “IMG_2041.HEIC”.</b> This browser can't open HEIC photos. Try a JPG, PNG, GIF, WebP, AVIF or BMP.</p><button class="icon-btn ghost" aria-label="Dismiss">${ic('x')}</button></div>
+        <div style="display:flex;gap:12px;margin-top:4px"><button class="btn primary">${ic('open')}Open photo</button><button class="btn">${ic('clip')}Paste ${n('(Ctrl+V)')}</button></div></div>
+      <div class="grp"><p style="color:var(--paper);font-weight:500">No photo? Develop a sample:</p>
+        <div class="strip">${['Harbour', 'Test chart', 'Gradient', 'Fern'].map((s) => `<div class="fr"><canvas data-sample="${s}" width="${W}" height="${H}"></canvas><span>${s}</span></div>`).join('')}</div></div>
+      <div class="privacy">${ic('lock')}Nothing is uploaded. Everything runs on this device.</div>
+    </div></div>
+    <div class="status">Drop, open or paste a photo · ${n('Ctrl+O')} opens the file picker · ${n('Ctrl+V')} pastes</div>
+  </main>`);
+
+// D3: contact sheet of 1:1 details
+const CROP = { x: 140, y: 24, w: 128, h: 96 };
+const total = Object.values(MS).reduce((a, b) => a + b, 0);
+deskFrame('d3', `${header({ view: 'sheet' })}${panel()}
+  <main class="stage">
+    <div class="stage-bar"><div class="l"><span class="vlabel" style="color:var(--paper)">One photo, six methods. Same palette, width and exposure.</span></div>
+      <div class="r"><div class="seg"><span>Whole frame</span><span class="on">Detail ${n('200%')}</span></div></div></div>
+    <div class="well"><div class="sheet">
+      ${METHODS.map(([m], i) => `<div class="cell"><div class="edge"><span>▸ ${String(i + 1).padStart(2, '0')}</span><span>SAFETY FILM</span></div><canvas data-cell="${m}" width="${CROP.w}" height="${CROP.h}"></canvas><div class="cn"><span style="font:500 15px var(--f-ui);color:var(--paper)">${m}${m === 'Floyd–Steinberg' ? ' · <em>chosen</em>' : ''}</span><span>${MS[m]} ms</span></div>${m === 'Floyd–Steinberg' ? `<svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M5 4 C30 1 70 2 96 4 C99 35 99 70 96 96 C70 99 30 98 4 96 C1 70 1 35 6 2 L16 3" fill="none" stroke="#ff5a4a" vector-effect="non-scaling-stroke" style="stroke-width:4px" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}</div>`).join('')}
+    </div></div>
+    <div class="status"><span class="tm">${ic('timer')}sheet developed in ${n((total / 1000).toFixed(2) + ' s')}</span>· 1-bit · contrast ${n('+12')} · arrow keys choose a frame · Enter opens it in Preview</div>
+  </main>`);
+
+// D4: export popover over D1
+deskFrame('d4', `${header()}${panel()}<main class="stage">${stageBar()}${easelD}${statusD}</main>
+  <div class="pop" role="dialog" aria-label="Export PNG">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Export PNG</h3><button class="icon-btn ghost" aria-label="Close">${ic('x')}</button></div>
+    <div><div class="flbl">Scale · hard pixel edges, no smoothing</div><div class="seg fill" style="grid-template-columns:repeat(4,1fr)"><span class="num">×1</span><span class="num">×2</span><span class="num on">×4</span><span class="num">×8</span></div>
+      <div class="scaleout"><span>320×240</span><span>640×480</span><span style="color:var(--paper)">1280×960</span><span>2560×1920</span></div></div>
+    <div class="readout" style="margin-top:0">${n('2')} colours · 1-bit indexed PNG · <b>8 KB</b></div>
+    <div><div class="flbl">File name</div><div class="field"><span class="grow">harbour-dusk-dithered</span><span class="suf">.png</span></div></div>
+    <button class="btn primary" style="width:100%">${ic('down')}Save PNG</button>
+    <button class="btn" style="width:100%">${ic('clip')}Copy image</button>
+    <div class="note">${ic('lock', 'style="width:16px;height:16px"')}Nothing is uploaded.</div>
+  </div>`);
+
+// S: states
+document.getElementById('states').innerHTML = `<div class="states">
+  <div><h4>Export button</h4><div class="stack">
+    <button class="btn primary">${ic('down')}Export PNG</button>
+    <button class="btn busy">${ic('timer')}Developing… ${n('62%')}</button>
+    <button class="btn done">${ic('check')}Saved</button></div></div>
+  <div><h4>Toasts (errors stay until dismissed)</h4><div class="stack">
+    <div class="toast ok" role="status">${ic('check')}<p><b>Saved</b> harbour-dusk-dithered.png · ${n('1280 × 960')} · ${n('8 KB')}</p><button class="x" aria-label="Dismiss">${ic('x')}</button></div>
+    <div class="toast err" role="alert">${ic('alert')}<p><b>Couldn't open IMG_7731.jpg.</b> It's too large for this browser to decode. Try a smaller copy or a screenshot of it.</p><button class="x" aria-label="Dismiss">${ic('x')}</button></div></div></div>
+  <div><h4>Drop onto a loaded photo</h4><div class="replace"><canvas data-thumb width="${W}" height="${H}"></canvas><div>Drop to replace<br>harbour-dusk.jpg</div></div></div>
+  <div><h4>Tiles: rest · selected · keyboard focus</h4><div class="rowx" style="width:100%">
+    <div class="t" style="flex:1"><span class="n">Atkinson</span><span class="d">crisp, high contrast</span></div>
+    <div class="t on" style="flex:1"><span class="n">Floyd–Steinberg</span><span class="d">fine detail, natural</span></div>
+    <div class="t focus" style="flex:1"><span class="n">Blue noise</span><span class="d">even grain</span></div></div></div>
+  <div><h4>Switch · slider with focus</h4><div class="stack" style="width:300px">
+    <div class="rowx"><span class="switch"></span><span>On</span><span class="switch off"></span><span>Off</span></div>
+    <div class="sl" style="width:300px"><span class="sn">Contrast</span><div class="track"><b style="width:56%"></b><em class="focus" style="left:56%"></em></div><span class="val">+12</span></div></div></div>
+  <div><h4>Developing a slow job (k-means, contact sheet, big print)</h4><div style="width:300px;position:relative;height:64px;background:var(--well);border-radius:10px"><div class="progress" style="border-radius:0 0 10px 10px"><b style="width:62%"></b></div></div>
+    <div class="status" style="padding:0;height:36px"><span class="tm">${ic('timer')}Developing… ${n('62%')}</span>· ${n('640 × 480')} print · Retro 16</div></div>
+</div>`;
+
+// M1: developing
+phoneFrame('m1', `${phHdr}
+  <div class="ph-main">
+    <div class="ph-well grow dimmed">${phEasel('data-split="0.5"', `<div class="split" style="left:50%"></div><div class="knob" style="left:50%">${ic('split')}</div><span class="etag" style="left:8px;top:8px">ORIGINAL</span><span class="etag" style="right:8px;top:8px">DITHERED</span>`)}
+      <span class="wbtn on" style="left:12px" aria-pressed="true">${ic('split')}Compare</span><span class="wbtn" style="right:12px">${ic('fit')}Fit</span>
+      <div class="progress ind"><b></b></div></div>
+    <div class="ph-status"><span class="tm">${ic('timer')}Opening photo…</span>· <span class="num">8064 × 6048</span> · <span>Floyd–Steinberg · 1-bit</span></div>
+    <button class="btn busy ind ph-export">${ic('timer')}Opening photo…</button>
+    <div style="height:2px"></div>
+  </div>${dock()}`);
+
+// M2: method sheet with 1:1 crops
+const PCROP = { x: 190, y: 40, w: 50, h: 37 };
+phoneFrame('m2', `${phHdr}
+  <div class="ph-main"><div class="ph-well">${phEasel('data-full')}</div></div>
+  <div class="bsheet" style="height:452px">
+    ${sheetHead()}
+    <div class="tabs4"><span>Width</span><span class="on">Method</span><span>Palette</span><span>Exposure</span></div>
+    <div class="mgrid">${METHODS.map(([m]) => `<div class="mc ${m === 'Floyd–Steinberg' ? 'on' : ''}"><canvas data-pcell="${m}" width="${PCROP.w}" height="${PCROP.h}"></canvas><span>${m}</span></div>`).join('')}</div>
+    <div class="mdesc"><b>Floyd–Steinberg:</b> fine detail, natural · ${n('41 ms')}</div>
+    <div class="sl" style="grid-template-columns:84px 1fr 50px;height:44px"><span class="sn">Strength</span><div class="track"><b style="width:100%"></b><em style="left:100%"></em></div><span class="val">100%</span></div>
+  </div>`);
+
+// M3: palette sheet, colours from the photo
+phoneFrame('m3', `${phHdr}
+  <div class="ph-main"><div class="ph-well">${phEasel('data-kmeans')}</div></div>
+  <div class="bsheet" style="height:452px">
+    ${sheetHead()}
+    <div class="tabs4"><span>Width</span><span>Method</span><span class="on">Palette</span><span>Exposure</span></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${PALS.map((p) => `<div class="t" style="min-height:48px"><span class="n" style="font-size:13px">${p}</span><span class="sw">${sw(p)}</span></div>`).join('')}<div class="t add" style="min-height:48px;justify-content:center">${ic('plus')}<span class="n" style="font-size:13px">Custom</span></div>
+      <div class="t wide on" style="grid-column:1/-1"><span class="n" style="font-size:14px">From this photo</span><span class="sw" data-kpal></span></div></div>
+    <div class="seg fill" style="grid-template-columns:1fr 1fr"><span style="height:44px">Median cut</span><span class="on" style="height:44px">k-means</span></div>
+    <div class="subrow" style="margin-top:0"><span style="font:400 15px var(--f-ui)">Colours <span class="num" style="color:var(--dim);font-size:13px">2–32</span></span><div class="stepper"><span aria-label="Fewer colours">${ic('minus')}</span><span class="v">6</span><span aria-label="More colours">${ic('plus')}</span></div></div>
+  </div>`);
+
+// M4: export sheet (modal)
+phoneFrame('m4', `${phHdr}
+  <div class="ph-main"><div class="ph-well">${phEasel('data-full')}</div></div>
+  <div class="scrim"></div>
+  <div class="bsheet" style="height:500px" role="dialog" aria-label="Export PNG">
+    <div class="bh"><h3 style="grid-column:1/3">Export PNG</h3><button class="icon-btn rt" aria-label="Close">${ic('x')}</button></div>
+    <div><div class="flbl">Scale · hard pixel edges, no smoothing</div><div class="seg fill" style="grid-template-columns:repeat(4,1fr)"><span class="num" style="height:44px">×1</span><span class="num" style="height:44px">×2</span><span class="num on" style="height:44px">×4</span><span class="num" style="height:44px">×8</span></div>
+      <div class="scaleout"><span>320×240</span><span>640×480</span><span style="color:var(--paper)">1280×960</span><span>2560×1920</span></div></div>
+    <div class="readout" style="margin-top:0">${n('2')} colours · 1-bit indexed PNG · <b>8 KB</b></div>
+    <div><div class="flbl">File name</div><div class="field"><span class="grow">harbour-dusk-dithered</span><span class="suf">.png</span></div></div>
+    <button class="btn primary ph-export">${ic('share')}Save or share PNG</button>
+    <button class="btn ph-export" style="height:48px">${ic('clip')}Copy image</button>
+    <div class="note">${ic('lock', 'style="width:16px;height:16px"')}Nothing is uploaded.</div>
+  </div>`);
+
+// M5: phone empty state
+phoneFrame('m5', `${phHdr}
+  <div class="ph-empty">
+    <div class="enlarger">${ic('bulb', 'style="width:36px;height:36px"')}</div>
+    <div><h2>Choose a photo</h2><p style="margin-top:10px">Any size: big photos are reduced on this device first.</p></div>
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%"><button class="btn primary ph-export">${ic('open')}Choose photo</button><button class="btn ph-export" style="height:48px">${ic('clip')}Paste</button></div>
+    <div style="display:flex;flex-direction:column;gap:10px;align-items:center"><p style="color:var(--paper);font-weight:500">No photo? Develop a sample:</p>
+      <div class="strip">${['Harbour', 'Test chart', 'Gradient', 'Fern'].map((s) => `<div class="fr"><canvas data-sample="${s}" width="${W}" height="${H}"></canvas><span>${s}</span></div>`).join('')}</div></div>
+    <div class="privacy" style="font-size:13px">${ic('lock', 'style="width:16px;height:16px"')}Nothing is uploaded.</div>
+  </div>${dock(true)}`);
+
+/* ===================== paint ===================== */
+const photo = makePhoto();
+const orig = original(photo);
+const fs = dither(photo, PAL['1-bit'], 'Floyd–Steinberg');
+const put = (cv, data) => cv.getContext('2d').putImageData(data, 0, 0);
+document.querySelectorAll('canvas[data-thumb]').forEach((cv) => put(cv, orig));
+document.querySelectorAll('canvas[data-full]').forEach((cv) => put(cv, fs));
+document.querySelectorAll('canvas[data-split]').forEach((cv) => {
+  const f = Number(cv.dataset.split), mixed = new ImageData(new Uint8ClampedArray(fs.data), W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W * f; x++) { const o = (y * W + x) * 4; for (let c = 0; c < 4; c++) mixed.data[o + c] = orig.data[o + c]; }
+  put(cv, mixed);
+});
+const byMethod = {};
+for (const [m] of METHODS) byMethod[m] = dither(photo, PAL['1-bit'], m);
+document.querySelectorAll('canvas[data-cell]').forEach((cv) => put(cv, cropOf(byMethod[cv.dataset.cell], CROP)));
+document.querySelectorAll('canvas[data-pcell]').forEach((cv) => put(cv, cropOf(byMethod[cv.dataset.pcell], PCROP)));
+const samples = {
+  'Harbour': photo,
+  'Test chart': (() => { const w = W, h = H, px = new Float32Array(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 3, band = Math.floor(y / (h / 4)), v = (x / (w - 1)) * 255, col = [[v, v, v], [v, 0, 0], [0, v, 0], [0, 0, v]][band], ring = Math.hypot(x - w * 0.5, y - h * 0.5); if (ring < 52) { const q = (Math.sin(ring * 0.6) * 0.5 + 0.5) * 255; px[i] = px[i + 1] = px[i + 2] = q; } else { px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; } } return { w, h, px }; })(),
+  'Gradient': (() => { const w = W, h = H, px = new Float32Array(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 3, u = x / w, v = y / h; px[i] = 255 * u; px[i + 1] = 255 * (1 - v) * 0.8; px[i + 2] = 255 * v; } return { w, h, px }; })(),
+  'Fern': (() => { const w = W, h = H, px = new Float32Array(w * h * 3); for (let i = 0; i < w * h; i++) { px[i * 3] = 18; px[i * 3 + 1] = 30 + (i % w) / w * 30; px[i * 3 + 2] = 22; } let x = 0, y = 0, s = 11; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); for (let k = 0; k < 90000; k++) { const r = rnd(); [x, y] = r < 0.01 ? [0, 0.16 * y] : r < 0.86 ? [0.85 * x + 0.04 * y, -0.04 * x + 0.85 * y + 1.6] : r < 0.93 ? [0.2 * x - 0.26 * y, 0.23 * x + 0.22 * y + 1.6] : [-0.15 * x + 0.28 * y, 0.26 * x + 0.24 * y + 0.44]; const qx = Math.round(w / 2 + x * 22), qy = Math.round(h - 4 - y * 22); if (qx >= 0 && qx < w && qy >= 0 && qy < h) { const i = (qy * w + qx) * 3; px[i] = 90; px[i + 1] = 200; px[i + 2] = 80; } } return { w, h, px }; })(),
+};
+document.querySelectorAll('canvas[data-sample]').forEach((cv) => put(cv, original(samples[cv.dataset.sample])));
+const kp = kmeans(photo, 6);
+document.querySelectorAll('canvas[data-kmeans]').forEach((cv) => put(cv, dither(photo, kp, 'Floyd–Steinberg')));
+document.querySelectorAll('[data-kpal]').forEach((el) => (el.innerHTML = kp.map((c) => `<i style="background:${toHex(c)}"></i>`).join('')));
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "dither-darkroom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn a photo into a dithered print in the browser. Plain HTML, CSS and JavaScript; no build step.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 tests/ && node --test --experimental-test-coverage --test-coverage-include=src/js/worker.js --test-coverage-lines=90 tests/",
+    "fixtures": "node tests/fixtures/make-fixtures.mjs",
+    "test:e2e": "playwright test --grep-invert \"@a11y|@perf\"",
+    "test:a11y": "playwright test --grep @a11y",
+    "test:perf": "playwright test --grep @perf --workers=1",
+    "test:e2e:coverage": "node tests/e2e/run-coverage.mjs",
+    "test:all": "npm test && npm run fixtures && npm run test:coverage && npm run test:e2e && npm run test:a11y",
+    "blue-noise": "node tools/blue-noise.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0"
+  }
+}
