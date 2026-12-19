@@ -5,8 +5,8 @@
   "description": "Turn a photo into a dithered print in the browser. Plain HTML, CSS and JavaScript; no build step.",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 tests/ && node --test --experimental-test-coverage --test-coverage-include=src/js/worker.js --test-coverage-lines=90 tests/",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 \"tests/*.test.mjs\" && node --test --experimental-test-coverage --test-coverage-include=src/js/worker.js --test-coverage-lines=90 \"tests/*.test.mjs\"",
     "fixtures": "node tests/fixtures/make-fixtures.mjs",
     "test:e2e": "playwright test --grep-invert \"@a11y|@perf\"",
     "test:a11y": "playwright test --grep @a11y",

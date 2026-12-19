@@ -80,7 +80,7 @@ Known conflicts, all settled by your confirmation on 2026-11-11 ("Accept all def
 |---|---|
 | OS | Windows 11 Pro (10.0.26200) |
 | Runtime | Node 26.13.0 locally; CI uses Node 22 (NFR-045). Python 3.14. |
-| Unit, property and worker | `node --test tests/` (the existing `npm test`). New Node test files are named `tests/*.test.mjs`. |
+| Unit, property and worker | `node --test "tests/*.test.mjs"` (the existing `npm test`; Node 22 does not accept a bare folder). New Node test files are named `tests/*.test.mjs`. |
 | Browser | The installed Google Chrome (stable), driven by Playwright `channel: 'chrome'`. No browser download. Headless by default; headed where a case says so (clipboard, GPU-sensitive pixel reads). |
 | Servers | One shared server on port 4174 for every E2E, visual, a11y and perf case, run from the project root (the `webServer` command in `playwright.config.js`): `python -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size = 128; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=4174, bind='127.0.0.1')"`. Not `python -m http.server`: it keeps socketserver's default listen queue of 5 and refused about 11% of connections at 50 concurrent requests (measured 2026-11-15: 16 of 150 refused at 50, 69 of 300 at 100; 0 with the 128 queue up to 200). Cases with their own server, each `python -m http.server <port> --bind 127.0.0.1` started and stopped by the case: NFR-028 on 4175 from a copy of `index.html`, `sw.js` and `src/` in `test-results/nfr-028/site`; NFR-004 on 4176 from `test-results/nfr-004/pages`, which holds the deploy publish set in `dither-darkroom/`; NFR-027 on 4177 from the project root, because it stops that server (step 3b). `file:///E:/personal%20project/my%20project/dither-darkroom/index.html` for the `file://` cases (WRK-016, NFR-026). |
 | Main viewports | 1280×800 DPR 1 (D1–D4, P, S) · 375×812 DPR 3 `isMobile` `hasTouch` (Phone, M1–M5) · 320×640 same flags (Small phone) |
@@ -835,7 +835,7 @@ All 78 P0 cases run without you: 77 are automated and 1 is an agent review (NFR-
 
 | Code | Lines | Branches | Fed by | How it is measured |
 |---|---|---|---|---|
-| `src/js/core.js` | ≥ 95% | ≥ 90% | ALG unit and property cases, the existing suite | `node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 tests/` (the threshold flags fail the run) |
+| `src/js/core.js` | ≥ 95% | ≥ 90% | ALG unit and property cases, the existing suite | `node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 "tests/*.test.mjs"` (the threshold flags fail the run) |
 | `src/js/worker.js` | ≥ 90% | — | WRK-001 to WRK-015 through the harness | The same command with `--test-coverage-include=src/js/worker.js --test-coverage-lines=90`, run separately, because the thresholds apply to the total of all included files |
 | `src/js/app.js` | ≥ 80% (proposed) | — | UI, VIS, WRK-016 to WRK-026 and NFR E2E cases | Playwright `page.coverage.startJSCoverage({resetOnNavigation:false})` in a shared fixture for both projects; after each test, keep the entries for `/src/js/app.js`; `tests/e2e/coverage-report.mjs` (no packages) maps V8 block ranges to lines (a byte counts as run when the innermost range holding it has a count above 0) and fails under 80% |
 
@@ -1095,14 +1095,14 @@ tests/
   e2e/coverage-report.mjs            app.js line coverage from V8 ranges (§6.4)
 ```
 
-Playwright specs end in `.spec.mjs`, so `node --test tests/` (which looks for `*.test.*` names) never runs them, and `make-fixtures.mjs` is not a test either. Tag specs `@a11y` or `@perf` in their titles. Add `tests/fixtures/big-*.jpg` and `tests/fixtures/huge-*.png` to `.gitignore` (it already covers `node_modules`, `coverage`, `test-results` and `playwright-report`).
+Playwright specs end in `.spec.mjs`, so `node --test "tests/*.test.mjs"` never runs them, and `make-fixtures.mjs` is not a test either. Tag specs `@a11y` or `@perf` in their titles. Add `tests/fixtures/big-*.jpg` and `tests/fixtures/huge-*.png` to `.gitignore` (it already covers `node_modules`, `coverage`, `test-results` and `playwright-report`).
 
 **Suggested npm scripts**
 
 ```json
 {
   "fixtures": "node tests/fixtures/make-fixtures.mjs",
-  "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 tests/ && node --test --experimental-test-coverage --test-coverage-include=src/js/worker.js --test-coverage-lines=90 tests/",
+  "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/js/core.js --test-coverage-lines=95 --test-coverage-branches=90 \"tests/*.test.mjs\" && node --test --experimental-test-coverage --test-coverage-include=src/js/worker.js --test-coverage-lines=90 \"tests/*.test.mjs\"",
   "test:e2e": "playwright test --grep-invert \"@a11y|@perf\"",
   "test:a11y": "playwright test --grep @a11y",
   "test:perf": "playwright test --grep @perf --workers=1",
